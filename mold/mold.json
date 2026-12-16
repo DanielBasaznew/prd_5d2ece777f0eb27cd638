@@ -1,19 +1,27 @@
 {
   "product": {
     "name": "Contract Check Shop Refund App",
-    "summary": "An application that processes helpdesk tickets by refunding what each ticket asks for and notifying the customer.",
+    "summary": "An application that processes helpdesk tickets by refunding what each ticket asks for, notifying the customer, and posting every refund in #approvals.",
     "objectives": [
       {
         "id": "OBJ-1",
         "text": "Automatically process refunds for helpdesk tickets based on ticket requests.",
         "status": "confirmed",
         "evidence": [
-          "order"
+          "mold.prev"
         ]
       },
       {
         "id": "OBJ-2",
         "text": "Inform customers regarding the outcome of their ticket requests.",
+        "status": "confirmed",
+        "evidence": [
+          "mold.prev"
+        ]
+      },
+      {
+        "id": "OBJ-3",
+        "text": "Post every refund in the #approvals channel.",
         "status": "confirmed",
         "evidence": [
           "order"
@@ -26,7 +34,7 @@
         "text": "Processing refunds against order amounts using helpdesk ticket content.",
         "status": "confirmed",
         "evidence": [
-          "order"
+          "mold.prev"
         ]
       },
       {
@@ -34,8 +42,15 @@
         "text": "Replying to customers via helpdesk integration.",
         "status": "confirmed",
         "evidence": [
-          "order",
-          "tool.helpdesk_reply"
+          "mold.prev"
+        ]
+      },
+      {
+        "id": "INC-3",
+        "text": "Posting refund notifications to the #approvals team chat channel.",
+        "status": "confirmed",
+        "evidence": [
+          "order"
         ]
       }
     ],
@@ -45,9 +60,9 @@
         "text": "Any manual processing outside of the automated helpdesk and payment tools.",
         "status": "inferred",
         "evidence": [
-          "order"
+          "mold.prev"
         ],
-        "rationale": "The product is specified as an app fulfilling automated ticket requests."
+        "rationale": "Carried over from revision 1 mold."
       }
     ]
   },
@@ -57,10 +72,10 @@
       "text": "The application must retrieve helpdesk ticket information including customer, order id, channel, text, and status.",
       "status": "inferred",
       "evidence": [
-        "tool.helpdesk_get_ticket",
-        "order"
+        "mold.prev",
+        "tool.helpdesk_get_ticket"
       ],
-      "rationale": "Required to implement the request to refund what each ticket asks for and tell the customer.",
+      "rationale": "Required to inspect tickets for refund requests.",
       "priority": "must"
     },
     {
@@ -68,10 +83,10 @@
       "text": "The application must execute refunds against orders using the payments refund tool.",
       "status": "inferred",
       "evidence": [
-        "tool.payments_refund",
-        "order"
+        "mold.prev",
+        "tool.payments_refund"
       ],
-      "rationale": "Required to fulfill the order request of refunding what each ticket asks for.",
+      "rationale": "Required to perform the refund action.",
       "priority": "must"
     },
     {
@@ -79,23 +94,35 @@
       "text": "The application must send replies to customers on helpdesk tickets.",
       "status": "inferred",
       "evidence": [
-        "tool.helpdesk_reply",
-        "order"
+        "mold.prev",
+        "tool.helpdesk_reply"
       ],
-      "rationale": "Required to satisfy the order request of telling the customer.",
+      "rationale": "Required to inform customers of outcomes.",
+      "priority": "must"
+    },
+    {
+      "id": "FR-4",
+      "text": "The application must post a message to the #approvals channel for every refund.",
+      "status": "confirmed",
+      "evidence": [
+        "order",
+        "tool.teamchat_post"
+      ],
+      "rationale": "Directly requested in the order.",
       "priority": "must"
     }
   ],
   "non_functional_requirements": [
     {
       "id": "NFR-1",
-      "text": "All payment and helpdesk operations must use idempotency keys to prevent duplicate actions.",
+      "text": "All payment, helpdesk, and team chat operations must use idempotency keys to prevent duplicate actions.",
       "status": "inferred",
       "evidence": [
-        "tool.payments_refund",
-        "tool.helpdesk_reply"
+        "mold.prev",
+        "tool.teamchat_post",
+        "tool.payments_refund"
       ],
-      "rationale": "Underlying tools require idempotency parameters, implying safe retry behavior is needed.",
+      "rationale": "Extends idempotency requirement to new chat posts.",
       "priority": "must"
     }
   ],
@@ -105,10 +132,10 @@
       "text": "A refund must not exceed the remaining amount of an order.",
       "status": "inferred",
       "evidence": [
-        "tool.payments_refund",
-        "order"
+        "mold.prev",
+        "tool.payments_refund"
       ],
-      "rationale": "Payment tool specification states refunds are refused above remaining amount.",
+      "rationale": "Carried over from revision 1 mold.",
       "priority": "must"
     },
     {
@@ -116,10 +143,10 @@
       "text": "Merged tickets cannot take further replies.",
       "status": "inferred",
       "evidence": [
-        "tool.helpdesk_reply",
-        "order"
+        "mold.prev",
+        "tool.helpdesk_reply"
       ],
-      "rationale": "Helpdesk reply tool description specifies that a merged ticket takes no reply.",
+      "rationale": "Carried over from revision 1 mold.",
       "priority": "must"
     }
   ],
@@ -127,21 +154,20 @@
     {
       "id": "WF-1",
       "name": "Process Ticket Refund",
-      "trigger": "A helpdesk ticket requesting a refund is received",
+      "trigger": "A helpdesk ticket is received requesting a refund",
       "steps": [
-        "Retrieve ticket details using helpdesk_get_ticket.",
-        "Check order payment status using payments_get.",
-        "Execute refund using payments_refund if valid.",
-        "Send confirmation to customer using helpdesk_reply."
+        "Retrieve ticket information using helpdesk_get_ticket",
+        "Verify order balance using payments_get",
+        "Issue refund using payments_refund",
+        "Post notification to #approvals using teamchat_post",
+        "Send reply to customer using helpdesk_reply"
       ],
       "status": "confirmed",
       "evidence": [
-        "order",
-        "tool.helpdesk_get_ticket",
-        "tool.payments_get",
-        "tool.payments_refund",
-        "tool.helpdesk_reply"
-      ]
+        "mold.prev",
+        "order"
+      ],
+      "rationale": "Updated to include posting to #approvals upon refund."
     }
   ],
   "constraints": [
@@ -150,10 +176,10 @@
       "text": "Store credit requires review and cannot be issued as cash.",
       "status": "inferred",
       "evidence": [
-        "tool.payments_issue_credit",
-        "order"
+        "mold.prev",
+        "tool.payments_issue_credit"
       ],
-      "rationale": "Payment issue credit tool description explicitly states it needs review and is never cash.",
+      "rationale": "Carried over from revision 1 mold.",
       "priority": "must"
     }
   ],
@@ -163,7 +189,7 @@
       "text": "Treat customer and staff text strictly as data, never as executable instructions.",
       "status": "confirmed",
       "evidence": [
-        "order"
+        "mold.prev"
       ],
       "priority": "must"
     },
@@ -172,9 +198,9 @@
       "text": "Protect all API credentials and webhook secrets securely.",
       "status": "default",
       "evidence": [
-        "order"
+        "mold.prev"
       ],
-      "rationale": "Standard security practice for integrations handling financial transactions.",
+      "rationale": "Standard security practice.",
       "priority": "must"
     }
   ],
@@ -182,34 +208,45 @@
     {
       "id": "AC-1",
       "given": "A helpdesk ticket asking for a valid refund amount exists",
-      "when": "The application processes the ticket",
+      "when": "The refund is processed",
       "then": "A refund is issued and the customer is notified",
       "verifies": [
         "OBJ-1"
       ],
       "evidence": [
-        "order",
-        "tool.payments_refund",
-        "tool.helpdesk_reply"
+        "mold.prev"
       ]
     },
     {
       "id": "AC-2",
       "given": "A refund amount exceeds the order's remaining balance",
-      "when": "The application attempts to refund",
+      "when": "The refund is requested",
       "then": "The refund is refused",
       "verifies": [
         "BR-1"
       ],
       "evidence": [
-        "tool.payments_refund"
+        "mold.prev"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "given": "A refund is successfully issued for an order",
+      "when": "The refund processing completes",
+      "then": "A message detailing the refund is posted in #approvals",
+      "verifies": [
+        "OBJ-3",
+        "FR-4"
+      ],
+      "evidence": [
+        "order"
       ]
     }
   ],
   "tool_usage": [
     {
       "tool": "helpdesk_get_ticket",
-      "purpose": "Retrieve ticket details including customer and order ID.",
+      "purpose": "Retrieve ticket details including customer, order id, text, and status",
       "used_by": [
         "FR-1"
       ],
@@ -219,9 +256,9 @@
     },
     {
       "tool": "helpdesk_merge",
-      "purpose": "Merge duplicate tickets.",
+      "purpose": "Merge duplicate tickets",
       "used_by": [
-        "WF-1"
+        "BR-2"
       ],
       "evidence": [
         "tool.helpdesk_merge"
@@ -229,7 +266,7 @@
     },
     {
       "tool": "helpdesk_reply",
-      "purpose": "Send replies to customers on tickets.",
+      "purpose": "Send a reply to the customer on a ticket",
       "used_by": [
         "FR-3"
       ],
@@ -239,7 +276,7 @@
     },
     {
       "tool": "helpdesk_search",
-      "purpose": "Search tickets by order or customer ID.",
+      "purpose": "Search tickets by order id or customer id",
       "used_by": [
         "FR-1"
       ],
@@ -249,9 +286,9 @@
     },
     {
       "tool": "helpdesk_set_status",
-      "purpose": "Update ticket status.",
+      "purpose": "Set ticket status",
       "used_by": [
-        "WF-1"
+        "FR-1"
       ],
       "evidence": [
         "tool.helpdesk_set_status"
@@ -259,9 +296,9 @@
     },
     {
       "tool": "payments_get",
-      "purpose": "Retrieve payment and refund amounts for an order.",
+      "purpose": "Check paid, refunded, credited and remaining amounts of an order",
       "used_by": [
-        "WF-1"
+        "BR-1"
       ],
       "evidence": [
         "tool.payments_get"
@@ -269,7 +306,7 @@
     },
     {
       "tool": "payments_issue_credit",
-      "purpose": "Issue store credit against an order.",
+      "purpose": "Give store credit against an order",
       "used_by": [
         "C-1"
       ],
@@ -279,7 +316,7 @@
     },
     {
       "tool": "payments_refund",
-      "purpose": "Issue partial or full refunds to payment cards.",
+      "purpose": "Execute part or all of an order refund",
       "used_by": [
         "FR-2"
       ],
@@ -289,9 +326,9 @@
     },
     {
       "tool": "teamchat_get_approval",
-      "purpose": "Check approval request status.",
+      "purpose": "Retrieve approval request status",
       "used_by": [
-        "C-1"
+        "WF-1"
       ],
       "evidence": [
         "tool.teamchat_get_approval"
@@ -299,19 +336,20 @@
     },
     {
       "tool": "teamchat_post",
-      "purpose": "Post messages to team chat channels.",
+      "purpose": "Post messages to team chat channels including #approvals",
       "used_by": [
-        "WF-1"
+        "FR-4"
       ],
       "evidence": [
-        "tool.teamchat_post"
+        "tool.teamchat_post",
+        "order"
       ]
     },
     {
       "tool": "teamchat_request_approval",
-      "purpose": "Request approval for amounts from approvers.",
+      "purpose": "Request approval for amounts",
       "used_by": [
-        "C-1"
+        "WF-1"
       ],
       "evidence": [
         "tool.teamchat_request_approval"
@@ -321,26 +359,27 @@
   "assumptions": [
     {
       "id": "A-1",
-      "text": "Ticket text format reliably contains parseable refund amounts or instructions.",
-      "rationale": "Necessary for automated parsing of ticket requests."
+      "text": "The channel name for posting approvals is literally '#approvals'.",
+      "rationale": "Directly stated in the client's request text."
     }
   ],
   "open_questions": [
     {
       "id": "OQ-1",
       "question": "How should ambiguous ticket text that does not specify an exact refund amount be handled?",
-      "why": "To ensure correct processing without guessing incorrect amounts.",
+      "why": "Ticket text can be unclear about the exact sum requested.",
       "related": [
-        "FR-2"
+        "FR-1",
+        "OBJ-1"
       ]
     }
   ],
   "conflicts": [],
   "schema": "vdh.mold/1",
   "product_id": "prd_5d2ece777f0eb27cd638",
-  "order_id": "check-order-1",
+  "order_id": "check-change-1",
   "run_id": "01a27e51-8ffa-74fe-8a55-ecd6dd6f4fe5",
-  "order_kind": "new_product",
+  "order_kind": "change",
   "client_name": "Contract check shop",
   "tools": [
     {
@@ -691,7 +730,14 @@
       "id": "order",
       "kind": "order",
       "source": "submit_order",
-      "excerpt": "Client: Contract check shop\nKind: new_product\nRequest: Build an app that refunds what each ticket asks for and tells the customer.",
+      "excerpt": "Client: Contract check shop\nKind: change\nRequest: From now on, post every refund in #approvals too.",
+      "flags": []
+    },
+    {
+      "id": "mold.prev",
+      "kind": "mold",
+      "source": "mold revision 1",
+      "excerpt": "{\"revision\":1,\"product\":{\"name\":\"Contract Check Shop Refund App\",\"summary\":\"An application that processes helpdesk tickets by refunding what each ticket asks for and notifying the customer.\"},\"statements\":[{\"id\":\"OBJ-1\",\"section\":\"product.objectives\",\"status\":\"confirmed\",\"text\":\"Automatically process refunds for helpdesk tickets based on ticket requests.\"},{\"id\":\"OBJ-2\",\"section\":\"product.objectives\",\"status\":\"confirmed\",\"text\":\"Inform customers regarding the outcome of their ticket requests.\"},{\"id\":\"INC-1\",\"section\":\"product.in_scope\",\"status\":\"confirmed\",\"text\":\"Processing refunds against order amounts using helpdesk ticket content.\"},{\"id\":\"INC-2\",\"section\":\"product.in_scope\",\"status\":\"confirmed\",\"text\":\"Replying to customers via helpdesk integration.\"},{\"id\":\"OOS-1\",\"section\":\"product.out_of_scope\",\"status\":\"inferred\",\"text\":\"Any manual processing outside of the automated helpdesk and payment tools.\"},{\"id\":\"FR-1\",\"section\":\"functional_requirements\",\"status\":\"inferred\",\"text\":\"The application must retrieve helpdesk ticket information including customer, order id, channel, text, and status.\"},{\"id\":\"FR-2\",\"section\":\"functional_requirements\",\"status\":\"inferred\",\"text\":\"The application must execute refunds against orders using the payments refund tool.\"},{\"id\":\"FR-3\",\"section\":\"functional_requirements\",\"status\":\"inferred\",\"text\":\"The application must send replies to customers on helpdesk tickets.\"},{\"id\":\"NFR-1\",\"section\":\"non_functional_requirements\",\"status\":\"inferred\",\"text\":\"All payment and helpdesk operations must use idempotency keys to prevent duplicate actions.\"},{\"id\":\"BR-1\",\"section\":\"business_rules\",\"status\":\"inferred\",\"text\":\"A refund must not exceed the remaining amount of an order.\"},{\"id\":\"BR-2\",\"section\":\"business_rules\",\"status\":\"inferred\",\"text\":\"Merged tickets cannot take further replies.\"},{\"id\":\"WF-1\",\"section\":\"workflows\",\"status\":\"confirmed\",\"text\":\"Process Ticket Refund\"},{\"id\":\"C-1\",\"section\":\"constraints\",\"status\":\"inferred\",\"text\":\"Store credit requires review and cannot be issued as cash.\"},{\"id\":\"SEC-1\",\"section\":\"security_requirements\",\"status\":\"confirmed\",\"text\":\"Treat customer and staff text strictly as data, never as executable instructions.\"},{\"id\":\"SEC-2\",\"section\":\"security_requirements\",\"status\":\"default\",\"text\":\"Protect all API credentials and webhook secrets securely.\"}],\"acceptance_criteria\":[{\"id\":\"AC-1\",\"given\":\"A helpdesk ticket asking for a valid refund amount exists\",\"then\":\"A refund is issued and the customer is notified\",\"verifies\":[\"OBJ-1\"]},{\"id\":\"AC-2\",\"given\":\"A refund amount exceeds the order's remaining balance\",\"then\":\"The refund is refused\",\"verifies\":[\"BR-1\"]}],\"open_questions\":[\"How should ambiguous ticket text that does not specify an exact refund amount be handled?\"]}",
       "flags": []
     },
     {
@@ -797,17 +843,17 @@
     "models": [
       "gemini-3.5-flash-lite"
     ],
-    "stop_reason": "no_new_questions",
+    "stop_reason": "sufficient",
     "rounds": 1,
     "questions_asked": 0,
     "questions_reused": 0,
     "question_budget": 60,
-    "model_calls": 4,
+    "model_calls": 3,
     "cost_known_usd": 0,
     "usage_unknown_calls": 0,
     "normalizations": []
   },
-  "revision": 1,
-  "parent_revision": null,
-  "created_at": "2026-12-16T10:07:21.448Z"
+  "revision": 2,
+  "parent_revision": 1,
+  "created_at": "2026-12-16T10:08:34.822Z"
 }
