@@ -1,7 +1,8 @@
-// Contract-check practice product: the behaviour in force for THIS version.
-// Source: the order "Build an app that refunds what each ticket asks for and tells the customer." (contract-check
-// scenario, recorded 16 Dec 2026). Amounts are integer minor units, as the payments tools state.
+// Contract-check practice product, CHANGE ORDER version. The contract check's change order text is not known in
+// advance (it was never received in the first rehearsal), so this overlay changes no business behaviour: it releases
+// the same refund desk as a new version so the change path (build, gate, blue-green switch, report_change_live,
+// continuity of stored decisions) is rehearsed. A real change order's requirements are NOT implemented by it.
 export const POLICY = Object.freeze({
-  version: "practice-1",
+  version: "practice-change-1",
   reply_signature: "Customer support",
 });
