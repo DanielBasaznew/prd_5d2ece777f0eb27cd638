@@ -1,6 +1,6 @@
 # #3 Issue 3: Order balance validation and refund refusal rules
 
-- State: open
+- State: closed (by the commit with the trailer "Issue: #3" that changes this line)
 - Order: check-order-1
 - Run: 01a27e51-8ffa-74fe-8a55-ecd6dd6f4fe5
 - Requirements: BR-1
